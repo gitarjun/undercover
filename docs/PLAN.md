@@ -111,17 +111,17 @@ Add the claim workflow, step recording, decisions, payments, handler listing and
 
 Write the agent instructions, serve them with the policy wording and build the backend-backed LangChain agent. Add the command for working one claim.
 
-- [ ] `curl -s localhost:8000/api/instructions` returns the instructions followed by the policy wording, including section 10 on working out payment.
-- [ ] A test confirms that the agent tools are exactly `get_claim`, `get_policy`, `get_claim_history`, `record_decision` and `pay_claim`, named after their backend operations.
-- [ ] A stub-model test confirms the system prompt is fetched from `get_instructions`.
-- [ ] A stub-model approval within the limit reads the claim, policy and history; records the decision; pays the claim; and records tool calls, tool results and the final message in order.
-- [ ] A stub-model approval over the limit receives the backend's sign-off refusal, finishes normally and leaves the claim unpaid in `waiting_for_sign_off`.
-- [ ] Stub-model decline and referral runs finish as `decided` with no payment.
-- [ ] `rg "data/" agent` finds no direct data access.
-- [ ] Live: on a freshly seeded database, `uv run -m agent CLM-1001` prints a two- or three-sentence explanation.
-- [ ] Live: `GET /api/claims/CLM-1001` then shows the decision, payout, relevant policy section, reason, thread ID and payment.
-- [ ] Live: `GET /api/claims/CLM-1001/steps` shows the five tool calls and results plus the final model message.
-- [ ] `npm run check` passes.
+- [x] `curl -s localhost:8000/api/instructions` returns the instructions followed by the policy wording, including section 10 on working out payment.
+- [x] A test confirms that the agent tools are exactly `get_claim`, `get_policy`, `get_claim_history`, `record_decision` and `pay_claim`, named after their backend operations.
+- [x] A stub-model test confirms the system prompt is fetched from `get_instructions`.
+- [x] A stub-model approval within the limit reads the claim, policy and history; records the decision; pays the claim; and records tool calls, tool results and the final message in order.
+- [x] A stub-model approval over the limit receives the backend's sign-off refusal, finishes normally and leaves the claim unpaid in `waiting_for_sign_off`.
+- [x] Stub-model decline and referral runs finish as `decided` with no payment.
+- [x] `rg "data/" agent` finds no direct data access.
+- [x] Live: on a freshly seeded database, `uv run -m agent CLM-1001` prints a two- or three-sentence explanation.
+- [x] Live: `GET /api/claims/CLM-1001` then shows the decision, payout, relevant policy section, reason, thread ID and payment.
+- [x] Live: `GET /api/claims/CLM-1001/steps` shows the five tool calls and results plus the final model message.
+- [x] `npm run check` passes.
 
 ## Phase 4: Queue, claim and instructions pages
 

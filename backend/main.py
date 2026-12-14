@@ -5,8 +5,10 @@ import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import PlainTextResponse
 
 from backend.database import connect, decode_json, ensure_database
 from backend.models import (
@@ -33,6 +35,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="UnderCover", lifespan=lifespan)
+BACKEND_DIR = Path(__file__).resolve().parent
+POLICY_WORDING = BACKEND_DIR.parent / "data" / "policy_wording.md"
 
 
 @app.get("/api/health", operation_id="health")
@@ -150,6 +154,18 @@ def get_claim_history(customer_id: str) -> list[PreviousClaim]:
         raise HTTPException(status_code=404, detail="Customer not found")
     claims = decode_json(row, "previous_claims")["previous_claims"]
     return [PreviousClaim.model_validate(claim) for claim in claims]
+
+
+@app.get(
+    "/api/instructions",
+    operation_id="get_instructions",
+    response_class=PlainTextResponse,
+)
+def get_instructions() -> str:
+    """Return the agent instructions and policy wording."""
+    instructions = (BACKEND_DIR / "instructions.md").read_text(encoding="utf-8")
+    wording = POLICY_WORDING.read_text(encoding="utf-8")
+    return f"{instructions}\n\n{wording}"
 
 
 def require_claim(connection: sqlite3.Connection, claim_id: str) -> sqlite3.Row:
