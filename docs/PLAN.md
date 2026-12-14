@@ -90,22 +90,22 @@ Build database creation and seeding, then add the read operations needed to insp
 
 Add the claim workflow, step recording, decisions, payments, handler listing and sign-off operations. Include decision, payment, thread and sign-off data in claim responses.
 
-- [ ] Starting `CLM-1001` returns status `in_progress`; starting it again returns 409.
-- [ ] Recording two steps and listing them returns both in insertion order with timestamps.
-- [ ] Recording a decision on a claim that is not in progress returns 409.
-- [ ] An invalid decision, approval with zero payout, decline or referral with nonzero payout, empty section or empty reason returns 422.
-- [ ] Approving a claim for $420.00 returns status `decided`; paying $420.00 succeeds and a second payment returns 409.
-- [ ] Paying an amount different from the approved payout returns 422 and records nothing.
-- [ ] An approval of exactly $1,000.00 can be paid without sign-off.
-- [ ] An approval of $1,350.00 returns `waiting_for_sign_off`; attempting payment returns 403 with a handler sign-off message and records no payment.
-- [ ] Signing off with an unknown handler returns 404, an unauthorized handler returns 403 and a claim not waiting for sign-off returns 409.
-- [ ] Signing off with an authorized handler releases the exact approved payment and moves the claim to `decided`.
-- [ ] Declined and referred claims finish as `decided`, and attempts to pay them return 409.
-- [ ] `curl -s localhost:8000/api/handlers` returns all three handlers.
-- [ ] Pytest covers every workflow rule and expected 403, 404, 409 and 422 response.
-- [ ] `rg "1000" backend -g '*.py'` finds no production hard-coding of the approval limit.
-- [ ] The OpenAPI contract test passes with all new operations.
-- [ ] `npm run check` passes.
+- [x] Starting `CLM-1001` returns status `in_progress`; starting it again returns 409.
+- [x] Recording two steps and listing them returns both in insertion order with timestamps.
+- [x] Recording a decision on a claim that is not in progress returns 409.
+- [x] An invalid decision, approval with zero payout, decline or referral with nonzero payout, empty section or empty reason returns 422.
+- [x] Approving a claim for $420.00 returns status `decided`; paying $420.00 succeeds and a second payment returns 409.
+- [x] Paying an amount different from the approved payout returns 422 and records nothing.
+- [x] An approval of exactly $1,000.00 can be paid without sign-off.
+- [x] An approval of $1,350.00 returns `waiting_for_sign_off`; attempting payment returns 403 with a handler sign-off message and records no payment.
+- [x] Signing off with an unknown handler returns 404, an unauthorized handler returns 403 and a claim not waiting for sign-off returns 409.
+- [x] Signing off with an authorized handler releases the exact approved payment and moves the claim to `decided`.
+- [x] Declined and referred claims finish as `decided`, and attempts to pay them return 409.
+- [x] `curl -s localhost:8000/api/handlers` returns all three handlers.
+- [x] Pytest covers every workflow rule and expected 403, 404, 409 and 422 response.
+- [x] `rg "1000" backend -g '*.py'` finds no production hard-coding of the approval limit.
+- [x] The OpenAPI contract test passes with all new operations.
+- [x] `npm run check` passes.
 
 ## Phase 3: UnderCover Agent
 
