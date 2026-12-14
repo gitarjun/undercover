@@ -1,16 +1,14 @@
-"""Rebuild the database from data/, with: uv run -m backend.seed"""
+"""Rebuild the UnderCover SQLite database from seed data."""
 
-from backend.database import database_path, seed
+from backend.database import database_path, seed_database
 
 
 def main() -> None:
-    """Rebuild the database and say what it holds."""
-    path = database_path()
-    counts = seed(path)
+    """Seed the configured database and report the record counts."""
+    claims, policies, customers, handlers = seed_database()
     print(
-        f"Seeded {counts['claims']} claims, {counts['policies']} policies, "
-        f"{counts['customers']} customers and {counts['handlers']} handlers "
-        f"into {path.name}"
+        f"Seeded {claims} claims, {policies} policies, {customers} customers "
+        f"and {handlers} handlers into {database_path()}"
     )
 
 

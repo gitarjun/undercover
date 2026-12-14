@@ -1,18 +1,27 @@
-def test_every_operation_follows_the_api_rules(client):
+"""Tests for the backend API contract."""
+
+from fastapi.testclient import TestClient
+
+
+def test_every_operation_follows_api_rules(client: TestClient):
     schema = client.get("/openapi.json").json()
-    models = schema["components"]["schemas"]
-    for path, operations in schema["paths"].items():
-        for method, operation in operations.items():
-            name = f"{method.upper()} {path}"
-            assert operation.get("operationId"), name
-            description = operation.get("description", "")
-            assert description, name
-            assert "\n" not in description, name
+    for path in schema["paths"].values():
+        for operation in path.values():
+            assert operation["operationId"]
+            assert "\n" not in operation["description"].strip()
             for parameter in operation.get("parameters", []):
-                assert parameter["required"], name
-            if "requestBody" in operation:
-                body = operation["requestBody"]
-                assert body["required"], name
-                ref = body["content"]["application/json"]["schema"]["$ref"]
-                model = models[ref.split("/")[-1]]
-                assert set(model["properties"]) == set(model["required"]), name
+                assert parameter["required"] is True
+
+            body = operation.get("requestBody")
+            if body is None:
+                continue
+            assert body["required"] is True
+            schema_ref = body["content"]["application/json"]["schema"]
+            if "$ref" in schema_ref:
+                name = schema_ref["$ref"].rsplit("/", maxsplit=1)[-1]
+                body_schema = schema["components"]["schemas"][name]
+            else:
+                body_schema = schema_ref
+            assert set(body_schema.get("properties", {})) == set(
+                body_schema.get("required", [])
+            )

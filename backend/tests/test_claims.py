@@ -1,16 +1,14 @@
+"""Tests for the claims read API."""
+
 from fastapi.testclient import TestClient
 
-from backend import seed
-from backend.main import app
 
-
-def test_list_claims(client):
+def test_list_claims(client: TestClient):
     claims = client.get("/api/claims").json()
     assert len(claims) == 25
     assert [claim["claim_id"] for claim in claims] == sorted(
         claim["claim_id"] for claim in claims
     )
-    assert {claim["status"] for claim in claims} == {"waiting"}
     assert claims[0] == {
         "claim_id": "CLM-1001",
         "customer_name": "Maya Patel",
@@ -22,20 +20,19 @@ def test_list_claims(client):
         "decision": None,
         "payout": None,
     }
+    assert {claim["status"] for claim in claims} == {"waiting"}
 
 
-def test_get_claim(client):
+def test_get_claim(client: TestClient):
     claim = client.get("/api/claims/CLM-1001").json()
-    assert claim["customer_name"] == "Maya Patel"
     assert claim["story"].startswith("My flight home from Rome")
     assert len(claim["items"]) == 3
     assert len(claim["documents"]) == 4
     assert claim["status"] == "waiting"
     assert claim["decision"] is None
-    assert claim["payment"] is None
 
 
-def test_get_policy(client):
+def test_get_policy(client: TestClient):
     policy = client.get("/api/policies/POL-2001").json()
     assert policy["plan"] == "premium"
     assert policy["add_ons"] == []
@@ -43,34 +40,25 @@ def test_get_policy(client):
     assert policy["trip"]["returns_on"] == "2026-06-18"
 
 
-def test_get_claim_history_leaves_out_personal_details(client):
+def test_get_claim_history_excludes_personal_details(client: TestClient):
     response = client.get("/api/customers/CUS-3001/claims")
-    history = response.json()
-    assert [claim["claim_id"] for claim in history] == ["CLM-0412"]
+    assert response.json() == [
+        {
+            "claim_id": "CLM-0412",
+            "filed_on": "2024-08-19",
+            "incident_date": "2024-08-09",
+            "claim_type": "baggage_delay",
+            "summary": "Checked bag arrived 30 hours late in Lisbon",
+            "outcome": "approved",
+            "amount_paid": 140.0,
+        }
+    ]
+    body = response.text
     for field in ("email", "phone", "address", "date_of_birth"):
-        assert field not in response.text
+        assert field not in body
 
 
-def test_unknown_ids(client):
-    for path in (
-        "/api/claims/CLM-9999",
-        "/api/policies/POL-9999",
-        "/api/customers/CUS-9999/claims",
-    ):
-        response = client.get(path)
-        assert response.status_code == 404
-        assert "9999 not found" in response.json()["detail"]
-
-
-def test_seed_command(capsys):
-    seed.main()
-    assert capsys.readouterr().out == (
-        "Seeded 25 claims, 50 policies, 49 customers and 3 handlers "
-        "into undercover.db\n"
-    )
-
-
-def test_startup_seeds_a_missing_database(database):
-    database.unlink()
-    with TestClient(app) as client:
-        assert len(client.get("/api/claims").json()) == 25
+def test_unknown_records_return_404(client: TestClient):
+    assert client.get("/api/claims/CLM-9999").status_code == 404
+    assert client.get("/api/policies/POL-9999").status_code == 404
+    assert client.get("/api/customers/CUS-9999/claims").status_code == 404

@@ -1,12 +1,15 @@
 import { defineConfig } from "@playwright/test";
 
-// The tests run their own backend and dashboard, on their own ports and
-// database, so they never touch the servers started by `npm run dev`.
+const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
+
 export default defineConfig({
   testDir: "e2e",
   outputDir: "e2e/test-results",
   reporter: "list",
-  use: { baseURL: "http://localhost:5174" },
+  use: {
+    baseURL: "http://localhost:5174",
+    launchOptions: executablePath ? { executablePath } : undefined,
+  },
   webServer: [
     {
       command:
