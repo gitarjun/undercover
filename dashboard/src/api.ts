@@ -86,11 +86,34 @@ export interface PreviousClaim {
   amount_paid: number;
 }
 
-async function request<T>(path: string): Promise<T> {
-  const response = await fetch(path);
-  if (!response.ok) {
-    throw new Error(`Request failed: ${String(response.status)}`);
-  }
+export interface AgentStep {
+  step_id: number;
+  claim_id: string;
+  kind: string;
+  content: string;
+  created_at: string;
+}
+
+export interface Handler {
+  handler_id: string;
+  name: string;
+  role: string;
+  email: string;
+  can_approve_over_limit: boolean;
+}
+
+interface ErrorResponse {
+  detail: string;
+}
+
+async function requestError(response: Response): Promise<Error> {
+  const body = (await response.json()) as ErrorResponse;
+  return new Error(body.detail);
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, init);
+  if (!response.ok) throw await requestError(response);
   return (await response.json()) as T;
 }
 
@@ -101,9 +124,7 @@ export function getClaims(): Promise<ClaimSummary[]> {
 export async function getClaim(claimId: string): Promise<ClaimDetail | null> {
   const response = await fetch(`/api/claims/${claimId}`);
   if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(`Request failed: ${String(response.status)}`);
-  }
+  if (!response.ok) throw await requestError(response);
   return (await response.json()) as ClaimDetail;
 }
 
@@ -115,10 +136,27 @@ export function getClaimHistory(customerId: string): Promise<PreviousClaim[]> {
   return request<PreviousClaim[]>(`/api/customers/${customerId}/claims`);
 }
 
+export function getSteps(claimId: string): Promise<AgentStep[]> {
+  return request<AgentStep[]>(`/api/claims/${claimId}/steps`);
+}
+
+export function getHandlers(): Promise<Handler[]> {
+  return request<Handler[]>("/api/handlers");
+}
+
+export function signOffClaim(
+  claimId: string,
+  handlerId: string,
+): Promise<ClaimDetail> {
+  return request<ClaimDetail>(`/api/claims/${claimId}/sign-off`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ handler_id: handlerId }),
+  });
+}
+
 export async function getInstructions(): Promise<string> {
   const response = await fetch("/api/instructions");
-  if (!response.ok) {
-    throw new Error(`Request failed: ${String(response.status)}`);
-  }
+  if (!response.ok) throw await requestError(response);
   return response.text();
 }

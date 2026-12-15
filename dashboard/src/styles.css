@@ -241,6 +241,158 @@ tbody tr:nth-child(odd) {
   gap: 24px;
 }
 
+.claim-workflow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.timeline {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-step {
+  padding: 18px;
+  border-radius: 18px;
+  background: #f0f4f5;
+}
+
+.timeline-step[data-kind="tool_call"] {
+  background: #e7f5fa;
+}
+
+.timeline-step[data-kind="message"] {
+  background: #e4f9f3;
+}
+
+.timeline-step p {
+  margin-bottom: 0;
+  line-height: 1.55;
+}
+
+.timeline-step pre {
+  margin: 12px 0 0;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}
+
+.timeline-step summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.step-label {
+  color: #45636d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.timeline-step > .step-label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.decision-facts {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 20px;
+}
+
+.decision-facts div {
+  display: grid;
+  gap: 5px;
+}
+
+.decision-facts dt,
+.payment-card span,
+.sign-off-form label {
+  color: #45636d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.decision-facts dd {
+  margin: 0;
+}
+
+.payment-card {
+  display: grid;
+  gap: 6px;
+  margin-top: 20px;
+  padding: 20px;
+  border-radius: 18px;
+  color: #073b4c;
+  background: #06d6a0;
+}
+
+.payment-card strong {
+  font-size: 1.65rem;
+}
+
+.sign-off-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #fff0eb;
+}
+
+.sign-off-form div {
+  display: grid;
+  gap: 7px;
+}
+
+.sign-off-form select,
+.sign-off-form button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+}
+
+.sign-off-form select {
+  padding: 0 12px;
+  color: #073b4c;
+  background: #fff;
+}
+
+.sign-off-form button {
+  padding: 0 18px;
+  color: #fff;
+  background: #073b4c;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sign-off-form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.form-error {
+  margin: 0;
+  color: #b62047;
+  font-weight: 650;
+}
+
+.payment-note {
+  color: #45636d;
+  font-weight: 650;
+}
+
 .facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -334,6 +486,10 @@ tbody tr:nth-child(odd) {
   .two-column {
     grid-template-columns: 1fr;
   }
+
+  .claim-workflow {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 600px) {
@@ -372,13 +528,30 @@ tbody tr:nth-child(odd) {
   .subtle-card,
   .document,
   .previous-claim,
+  .timeline-step,
   tbody tr:nth-child(odd) {
     background: #0c2f3a;
+  }
+
+  .timeline-step[data-kind="tool_call"] {
+    background: #0b3745;
+  }
+
+  .timeline-step[data-kind="message"] {
+    background: #073f36;
+  }
+
+  .sign-off-form {
+    background: #3b201b;
   }
 
   .facts dt,
   .subtle-card span,
   .document span,
+  .decision-facts dt,
+  .payment-card span,
+  .sign-off-form label,
+  .step-label,
   th {
     color: #9fb3ba;
   }

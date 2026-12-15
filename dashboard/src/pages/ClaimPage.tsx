@@ -1,13 +1,20 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   getClaim,
   getClaimHistory,
+  getHandlers,
   getPolicy,
+  getSteps,
+  signOffClaim,
+  type AgentStep,
   type ClaimDetail,
+  type Handler,
   type Policy,
   type PreviousClaim,
 } from "../api";
+import { AgentProgress } from "../components/AgentProgress";
+import { DecisionPanel } from "../components/DecisionPanel";
 import { StatusBadge } from "../components/StatusBadge";
 import { label, money } from "../format";
 import { usePolling } from "../usePolling";
@@ -16,22 +23,47 @@ interface ClaimPageData {
   claim: ClaimDetail | null;
   policy: Policy | null;
   history: PreviousClaim[];
+  steps: AgentStep[];
+  handlers: Handler[];
 }
 
 async function loadClaimPage(claimId: string): Promise<ClaimPageData> {
   const claim = await getClaim(claimId);
-  if (!claim) return { claim: null, policy: null, history: [] };
-  const [policy, history] = await Promise.all([
+  if (!claim) {
+    return { claim: null, policy: null, history: [], steps: [], handlers: [] };
+  }
+  const [policy, history, steps, handlers] = await Promise.all([
     getPolicy(claim.policy_id),
     getClaimHistory(claim.customer_id),
+    getSteps(claim.claim_id),
+    getHandlers(),
   ]);
-  return { claim, policy, history };
+  return { claim, policy, history, steps, handlers };
 }
 
 export function ClaimPage() {
   const { claimId = "" } = useParams();
   const load = useCallback(() => loadClaimPage(claimId), [claimId]);
-  const { data, error } = usePolling(load);
+  const { data, error, refresh } = usePolling(load);
+  const [signOffError, setSignOffError] = useState<string | null>(null);
+  const [signingOff, setSigningOff] = useState(false);
+
+  const handleSignOff = async (handlerId: string) => {
+    setSigningOff(true);
+    setSignOffError(null);
+    try {
+      await signOffClaim(claimId, handlerId);
+      await refresh();
+    } catch (signOffFailure) {
+      setSignOffError(
+        signOffFailure instanceof Error
+          ? signOffFailure.message
+          : "Could not sign off this claim.",
+      );
+    } finally {
+      setSigningOff(false);
+    }
+  };
 
   if (error) return <p className="notice error">Could not load this claim.</p>;
   if (!data) return <p className="notice">Loading claim…</p>;
@@ -46,7 +78,7 @@ export function ClaimPage() {
     );
   }
 
-  const { claim, policy, history } = data;
+  const { claim, policy, history, steps, handlers } = data;
   return (
     <>
       <Link className="back-link" to="/">
@@ -60,6 +92,17 @@ export function ClaimPage() {
         </div>
         <StatusBadge status={claim.status} />
       </section>
+
+      <div className="claim-workflow">
+        <AgentProgress steps={steps} />
+        <DecisionPanel
+          claim={claim}
+          handlers={handlers}
+          onSignOff={handleSignOff}
+          signOffError={signOffError}
+          signingOff={signingOff}
+        />
+      </div>
 
       <div className="two-column">
         <section className="panel">

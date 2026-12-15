@@ -7,6 +7,8 @@ it("formats money in US dollars", () => {
 
 it("formats labels for people", () => {
   expect(label("trip_delay")).toBe("Trip Delay");
-  expect(statusLabel("waiting_for_sign_off")).toBe("Waiting For Sign Off");
+  expect(statusLabel("waiting_for_sign_off")).toBe("Waiting for sign-off");
   expect(decisionLabel("approve")).toBe("Approved");
+  expect(decisionLabel("decline")).toBe("Declined");
+  expect(decisionLabel("refer")).toBe("Referred");
 });

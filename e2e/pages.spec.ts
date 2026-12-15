@@ -1,4 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function postApi(page: Page, path: string, data: object) {
+  const response = await page.request.post(path, { data });
+  expect(response.ok()).toBe(true);
+}
 
 test("the queue links to a complete claim and the instructions", async ({
   page,
@@ -69,6 +74,105 @@ test("the brand supports light and dark mode", async ({ page }) => {
     "background-color",
     "rgb(4, 35, 46)",
   );
+});
+
+test("agent progress appears without reloading the claim page", async ({
+  page,
+}) => {
+  await page.goto("/claims/CLM-1003");
+  await expect(page.getByText("Waiting", { exact: true })).toBeVisible();
+
+  await postApi(page, "/api/claims/CLM-1003/start", {
+    thread_id: "e2e-progress",
+  });
+  await postApi(page, "/api/claims/CLM-1003/steps", {
+    kind: "tool_call",
+    content: JSON.stringify({
+      name: "get_claim",
+      args: { claim_id: "CLM-1003" },
+    }),
+  });
+  await postApi(page, "/api/claims/CLM-1003/steps", {
+    kind: "tool_result",
+    content: JSON.stringify({
+      name: "get_claim",
+      content: "The claim and documents were returned.",
+    }),
+  });
+  await postApi(page, "/api/claims/CLM-1003/steps", {
+    kind: "message",
+    content: "Reviewing the medical evidence against the policy.",
+  });
+
+  await expect(page.getByText("In progress", { exact: true })).toBeVisible({
+    timeout: 7000,
+  });
+  const toolCall = page.locator('.timeline-step[data-kind="tool_call"]');
+  await expect(toolCall.getByText("get_claim", { exact: true })).toBeVisible();
+  await expect(toolCall.getByText(/CLM-1003/)).toBeVisible();
+  await expect(
+    page.getByText("Reviewing the medical evidence against the policy."),
+  ).toBeVisible();
+
+  const toolResult = page.locator('.timeline-step[data-kind="tool_result"]');
+  await expect(
+    toolResult.getByText("The claim and documents were returned."),
+  ).toBeHidden();
+  await toolResult.locator("summary").click();
+  await expect(
+    toolResult.getByText("The claim and documents were returned."),
+  ).toBeVisible();
+});
+
+test("an approval and payment appear without reloading", async ({ page }) => {
+  await page.goto("/claims/CLM-1004");
+  await postApi(page, "/api/claims/CLM-1004/start", {
+    thread_id: "e2e-payment",
+  });
+  await postApi(page, "/api/claims/CLM-1004/decision", {
+    decision: "approve",
+    payout: 186,
+    section: "Section 4: Baggage Delay",
+    reason: "The checked bag was delayed beyond the covered waiting period.",
+  });
+  await postApi(page, "/api/claims/CLM-1004/payment", { amount: 186 });
+
+  await expect(page.getByText("Decided", { exact: true })).toBeVisible({
+    timeout: 7000,
+  });
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+  const payment = page.locator(".payment-card");
+  await expect(payment.getByText("Paid", { exact: true })).toBeVisible();
+  await expect(payment.getByText("$186.00", { exact: true })).toBeVisible();
+});
+
+test("an authorized handler signs off a held payment", async ({ page }) => {
+  await page.goto("/claims/CLM-1010");
+  await postApi(page, "/api/claims/CLM-1010/start", {
+    thread_id: "e2e-sign-off",
+  });
+  await postApi(page, "/api/claims/CLM-1010/decision", {
+    decision: "approve",
+    payout: 1350,
+    section: "Section 8: Emergency Dental",
+    reason: "The emergency dental treatment is covered by the policy.",
+  });
+
+  const heldStatus = page.locator('.badge[data-value="waiting_for_sign_off"]');
+  await expect(heldStatus).toBeVisible({ timeout: 7000 });
+  await expect(heldStatus).toHaveCSS("background-color", "rgb(247, 140, 107)");
+  const approved = page.locator('.badge[data-value="approve"]');
+  await expect(approved).toHaveCSS("background-color", "rgb(6, 214, 160)");
+
+  await page.getByLabel("Claims handler").selectOption("HND-01");
+  await page
+    .getByRole("button", { name: "Sign off and release payment" })
+    .click();
+  await expect(page.getByText("Decided", { exact: true })).toBeVisible();
+  await expect(page.getByText("Signed off by Dana Whitfield")).toBeVisible();
+  await expect(
+    page.locator(".payment-card").getByText("$1,350.00", { exact: true }),
+  ).toBeVisible();
 });
 
 test("the dashboard pages have no console errors", async ({ page }) => {

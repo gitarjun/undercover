@@ -15,9 +15,20 @@ export function label(value: string): string {
 }
 
 export function statusLabel(status: ClaimStatus): string {
-  return label(status);
+  const labels: Record<ClaimStatus, string> = {
+    waiting: "Waiting",
+    in_progress: "In progress",
+    waiting_for_sign_off: "Waiting for sign-off",
+    decided: "Decided",
+  };
+  return labels[status];
 }
 
 export function decisionLabel(decision: Decision): string {
-  return decision === "approve" ? "Approved" : label(decision);
+  const labels: Record<Decision, string> = {
+    approve: "Approved",
+    decline: "Declined",
+    refer: "Referred",
+  };
+  return labels[decision];
 }

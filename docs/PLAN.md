@@ -143,14 +143,14 @@ Replace the starter dashboard with the three pilot pages and shared navigation. 
 
 Add the agent's step timeline, decision and payment panel, sign-off form and two-second live refresh to the claim page.
 
-- [ ] Vitest covers the step list, polling with fake timers, all decision states, successful sign-off and backend error display.
-- [ ] Playwright starts a claim and records steps through the API; the open claim page updates to `In progress` and shows each step without reloading.
-- [ ] Playwright records an approval and payment; the page updates to `Decided`, `Approved` and the paid amount without reloading.
-- [ ] Playwright creates a held $1,350.00 payout; the page shows `Waiting for sign-off`, then an authorized handler can sign off and release the payment.
-- [ ] Tool calls show tool names and inputs, tool results are collapsed but expandable, and model messages appear in full.
-- [ ] Browser evaluation confirms state and decision labels use the assigned brand colors.
-- [ ] Live: with a claim page open, running `uv run -m agent CLM-1001` shows steps appearing during the run and the completed decision afterward.
-- [ ] `npm run check` passes.
+- [x] Vitest covers the step list, polling with fake timers, all decision states, successful sign-off and backend error display.
+- [x] Playwright starts a claim and records steps through the API; the open claim page updates to `In progress` and shows each step without reloading.
+- [x] Playwright records an approval and payment; the page updates to `Decided`, `Approved` and the paid amount without reloading.
+- [x] Playwright creates a held $1,350.00 payout; the page shows `Waiting for sign-off`, then an authorized handler can sign off and release the payment.
+- [x] Tool calls show tool names and inputs, tool results are collapsed but expandable, and model messages appear in full.
+- [x] Browser evaluation confirms state and decision labels use the assigned brand colors.
+- [x] Live: with a claim page open, running `uv run -m agent CLM-1001` shows steps appearing during the run and the completed decision afterward.
+- [x] `npm run check` passes.
 
 ## Phase 6: Work the full queue and hand over
 

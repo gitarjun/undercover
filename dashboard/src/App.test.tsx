@@ -1,8 +1,17 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import type { ClaimDetail, ClaimSummary, Policy, PreviousClaim } from "./api";
+import type {
+  AgentStep,
+  ClaimDetail,
+  ClaimSummary,
+  Handler,
+  Policy,
+  PreviousClaim,
+} from "./api";
+
+type FetchInput = string | URL | Request;
 
 const summary: ClaimSummary = {
   claim_id: "CLM-1001",
@@ -70,6 +79,43 @@ const history: PreviousClaim[] = [
   },
 ];
 
+const handlers: Handler[] = [
+  {
+    handler_id: "HND-01",
+    name: "Dana Whitfield",
+    role: "Senior Claims Handler",
+    email: "dana.whitfield@undercover.example",
+    can_approve_over_limit: true,
+  },
+];
+
+const steps: AgentStep[] = [
+  {
+    step_id: 1,
+    claim_id: "CLM-1001",
+    kind: "tool_call",
+    content: JSON.stringify({
+      name: "get_claim",
+      args: { claim_id: "CLM-1001" },
+    }),
+    created_at: "2026-06-24T12:00:00Z",
+  },
+  {
+    step_id: 2,
+    claim_id: "CLM-1001",
+    kind: "tool_result",
+    content: JSON.stringify({ name: "get_claim", content: "Claim details" }),
+    created_at: "2026-06-24T12:00:01Z",
+  },
+  {
+    step_id: 3,
+    claim_id: "CLM-1001",
+    kind: "message",
+    content: "The claim is covered.",
+    created_at: "2026-06-24T12:00:02Z",
+  },
+];
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -83,6 +129,21 @@ function renderPath(path: string) {
       <App />
     </MemoryRouter>,
   );
+}
+
+function claimPageFetch(claimResponse: ClaimDetail, stepResponse = steps) {
+  return vi.fn((input: FetchInput) => {
+    const url = input instanceof Request ? input.url : input.toString();
+    if (url.includes("/steps"))
+      return Promise.resolve(jsonResponse(stepResponse));
+    if (url.endsWith("/api/handlers"))
+      return Promise.resolve(jsonResponse(handlers));
+    if (url.includes("/policies/"))
+      return Promise.resolve(jsonResponse(policy));
+    if (url.includes("/customers/"))
+      return Promise.resolve(jsonResponse(history));
+    return Promise.resolve(jsonResponse(claimResponse));
+  });
 }
 
 afterEach(() => {
@@ -104,17 +165,7 @@ describe("dashboard routes", () => {
   });
 
   it("shows a claim in full", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((input: string | URL | Request) => {
-        const url = input instanceof Request ? input.url : input.toString();
-        if (url.includes("/policies/"))
-          return Promise.resolve(jsonResponse(policy));
-        if (url.includes("/customers/"))
-          return Promise.resolve(jsonResponse(history));
-        return Promise.resolve(jsonResponse(claim));
-      }),
-    );
+    vi.stubGlobal("fetch", claimPageFetch(claim));
     renderPath("/claims/CLM-1001");
     expect(
       await screen.findByRole("heading", { name: "Maya Patel" }),
@@ -123,6 +174,110 @@ describe("dashboard routes", () => {
     expect(screen.getByText("Cancellation notice")).toBeDefined();
     expect(screen.getByText("$3,100.00")).toBeDefined();
     expect(screen.getByText("CLM-0412")).toBeDefined();
+    expect(screen.getAllByText("get_claim")).toHaveLength(2);
+    expect(screen.getByText("The claim is covered.")).toBeDefined();
+  });
+
+  it.each([
+    ["approve", "Approved"],
+    ["decline", "Declined"],
+    ["refer", "Referred"],
+  ] as const)("shows the %s decision", async (decision, expectedLabel) => {
+    vi.stubGlobal(
+      "fetch",
+      claimPageFetch({
+        ...claim,
+        status: "decided",
+        decision,
+        payout: decision === "approve" ? 420 : 0,
+        section: "Section 3",
+        reason: "The policy evidence supports this outcome.",
+      }),
+    );
+    renderPath("/claims/CLM-1001");
+    expect(await screen.findByText(expectedLabel)).toBeDefined();
+    expect(screen.getByText("Section 3")).toBeDefined();
+  });
+
+  it("signs off a held payment", async () => {
+    const heldClaim: ClaimDetail = {
+      ...claim,
+      status: "waiting_for_sign_off",
+      decision: "approve",
+      payout: 1350,
+      section: "Section 8",
+      reason: "The treatment is covered.",
+    };
+    const paidClaim: ClaimDetail = {
+      ...heldClaim,
+      status: "decided",
+      payment: {
+        amount: 1350,
+        paid_at: "2026-06-24T12:10:00Z",
+        signed_off_by: "Dana Whitfield",
+        signed_off_at: "2026-06-24T12:10:00Z",
+      },
+    };
+    let currentClaim = heldClaim;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: FetchInput, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : input.toString();
+        if (url.endsWith("/sign-off") && init?.method === "POST") {
+          currentClaim = paidClaim;
+          return Promise.resolve(jsonResponse(paidClaim));
+        }
+        if (url.includes("/steps")) return Promise.resolve(jsonResponse([]));
+        if (url.endsWith("/api/handlers"))
+          return Promise.resolve(jsonResponse(handlers));
+        if (url.includes("/policies/"))
+          return Promise.resolve(jsonResponse(policy));
+        if (url.includes("/customers/"))
+          return Promise.resolve(jsonResponse(history));
+        return Promise.resolve(jsonResponse(currentClaim));
+      }),
+    );
+    renderPath("/claims/CLM-1001");
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Sign off and release payment",
+      }),
+    );
+    expect(
+      await screen.findByText("Signed off by Dana Whitfield"),
+    ).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Sign off/ })).toBeNull();
+  });
+
+  it("shows a sign-off error from the backend", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: FetchInput) => {
+        const url = input instanceof Request ? input.url : input.toString();
+        if (url.endsWith("/sign-off")) {
+          return Promise.resolve(
+            jsonResponse({ detail: "Handler cannot approve this payout" }, 403),
+          );
+        }
+        return claimPageFetch({
+          ...claim,
+          status: "waiting_for_sign_off",
+          decision: "approve",
+          payout: 1350,
+          section: "Section 8",
+          reason: "The treatment is covered.",
+        })(input);
+      }),
+    );
+    renderPath("/claims/CLM-1001");
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Sign off and release payment",
+      }),
+    );
+    expect(
+      await screen.findByText("Handler cannot approve this payout"),
+    ).toBeDefined();
   });
 
   it("shows a missing claim", async () => {
