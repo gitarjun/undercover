@@ -127,17 +127,17 @@ Write the agent instructions, serve them with the policy wording and build the b
 
 Replace the starter dashboard with the three pilot pages and shared navigation. Add typed API access, polling and brand styling.
 
-- [ ] Vitest covers the queue, claim details, instructions and money formatting using stubbed fetch responses.
-- [ ] Playwright confirms the queue lists all 25 claims and clicking `CLM-1001` opens its claim page.
-- [ ] Browser check at `/` shows status counts and each claim's ID, customer, type, summary, amount, submitted date and status in ID order.
-- [ ] Browser check at `/claims/CLM-1002` shows the story, six items totaling $1,150.00, three documents, policy details, trip details and earlier claims.
-- [ ] Browser check at `/instructions` shows the instructions and policy wording without a text box, input or edit button.
-- [ ] Browser check at `/claims/CLM-9999` shows `Claim not found`.
-- [ ] Browser evaluation confirms Instrument Sans for body text, Instrument Serif for the accent and JetBrains Mono for IDs and amounts.
-- [ ] Browser evaluation confirms page backgrounds `#F0F4F5` in light mode and `#04232E` in dark mode.
-- [ ] Light and dark screenshots show rounded panels without outlines, one-edge borders, top-page rules or heavy gradients.
-- [ ] Browser console checks show no unexpected errors on the queue, claim and instructions pages.
-- [ ] `npm run check` passes.
+- [x] Vitest covers the queue, claim details, instructions and money formatting using stubbed fetch responses.
+- [x] Playwright confirms the queue lists all 25 claims and clicking `CLM-1001` opens its claim page.
+- [x] Browser check at `/` shows status counts and each claim's ID, customer, type, summary, amount, submitted date and status in ID order.
+- [x] Browser check at `/claims/CLM-1002` shows the story, six items totaling $1,150.00, three documents, policy details, trip details and earlier claims.
+- [x] Browser check at `/instructions` shows the instructions and policy wording without a text box, input or edit button.
+- [x] Browser check at `/claims/CLM-9999` shows `Claim not found`.
+- [x] Browser evaluation confirms Instrument Sans for body text, Instrument Serif for the accent and JetBrains Mono for IDs and amounts.
+- [x] Browser evaluation confirms page backgrounds `#F0F4F5` in light mode and `#04232E` in dark mode.
+- [x] Light and dark screenshots show rounded panels without outlines, one-edge borders, top-page rules or heavy gradients.
+- [x] Browser console checks show no unexpected errors on the queue, claim and instructions pages.
+- [x] `npm run check` passes.
 
 ## Phase 5: Live agent progress and handler sign-off
 
