@@ -5,10 +5,11 @@ from fastapi.testclient import TestClient
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 
+from agent import __main__ as agent_cli
 from agent import main
 from agent import tools as agent_tools
 from agent.tools import TOOLS
-from backend.database import seed_database
+from backend.database import connect, seed_database
 from backend.main import app
 
 
@@ -30,6 +31,7 @@ def api(monkeypatch: pytest.MonkeyPatch, tmp_path) -> Iterator[TestClient]:
 
     monkeypatch.setattr(main, "backend", client)
     monkeypatch.setattr(agent_tools, "backend", client)
+    monkeypatch.setattr(agent_cli, "backend", client)
     with TestClient(app) as test_client:
         yield test_client
 
@@ -96,6 +98,34 @@ def decision_replies(decision: str) -> list[AIMessage]:
             content=f"The claim is {decision} under section 3. No payment is due."
         ),
     ]
+
+
+def queue_replies(claim_id: str, decision: str) -> list[AIMessage]:
+    """Return a short scripted queue decision for one claim."""
+    payout = 10 if decision == "approve" else 0
+    replies = [
+        tool_call(
+            "record_decision",
+            {
+                "claim_id": claim_id,
+                "decision": decision,
+                "payout": payout,
+                "section": "Section 1",
+                "reason": "The evidence supports this decision. The policy applies.",
+            },
+            f"{claim_id}-decision",
+        )
+    ]
+    if decision == "approve":
+        replies.append(
+            tool_call(
+                "pay_claim",
+                {"claim_id": claim_id, "amount": payout},
+                f"{claim_id}-payment",
+            )
+        )
+    replies.append(AIMessage(content=f"{decision.title()} under Section 1."))
+    return replies
 
 
 def test_tools_match_backend_operations():
@@ -192,6 +222,77 @@ def test_non_approval_decisions(api: TestClient, decision: str):
 def test_model_name(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.delenv("MODEL_NAME", raising=False)
-    assert main.model().model_name == "openai/gpt-6-luna"
+    default_model = main.model()
+    assert default_model.model_name == "openai/gpt-6-luna"
+    assert default_model.rate_limiter is not None
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
     assert main.model().model_name == "openrouter/free"
+
+
+def test_queue_runner_skips_completed_and_continues_after_failure(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    with connect() as connection:
+        connection.execute("UPDATE claims SET status = 'decided'")
+        connection.execute(
+            "UPDATE claims SET status = 'waiting' WHERE claim_id IN (?, ?, ?)",
+            ("CLM-1001", "CLM-1002", "CLM-1003"),
+        )
+
+    requested: list[str] = []
+
+    def model_for_claim(claim_id: str) -> StubModel:
+        requested.append(claim_id)
+        if claim_id == "CLM-1002":
+            raise RuntimeError("Model unavailable")
+        decision = "approve" if claim_id == "CLM-1001" else "refer"
+        return StubModel(messages=iter(queue_replies(claim_id, decision)))
+
+    results = agent_cli.work_queue(model_for_claim)
+
+    assert requested == ["CLM-1001", "CLM-1002", "CLM-1003"]
+    assert [result.outcome for result in results] == ["approve", "failed", "refer"]
+    assert api.get("/api/claims/CLM-1001").json()["payment"]["amount"] == 10
+    assert api.get("/api/claims/CLM-1002").json()["status"] == "waiting"
+    assert api.get("/api/claims/CLM-1003").json()["decision"] == "refer"
+
+
+def test_cli_still_works_one_named_claim(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    calls: list[str] = []
+
+    def run_claim(claim_id: str, thread_id: str) -> str:
+        calls.append(claim_id)
+        assert thread_id
+        return "Claim complete"
+
+    monkeypatch.setattr(agent_cli, "run", run_claim)
+    monkeypatch.setattr("sys.argv", ["agent", "CLM-1001"])
+    agent_cli.main()
+
+    assert calls == ["CLM-1001"]
+    assert capsys.readouterr().out == "Claim complete\n"
+
+
+def test_cli_prints_queue_results_and_totals(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    results = [
+        agent_cli.QueueResult("CLM-1001", "approve", "Approved."),
+        agent_cli.QueueResult("CLM-1002", "decline", "Declined."),
+        agent_cli.QueueResult("CLM-1003", "refer", "Referred."),
+    ]
+    monkeypatch.setattr(agent_cli, "work_queue", lambda: results)
+    monkeypatch.setattr("sys.argv", ["agent"])
+    agent_cli.main()
+
+    output = capsys.readouterr().out.splitlines()
+    assert output == [
+        "CLM-1001: approve - Approved.",
+        "CLM-1002: decline - Declined.",
+        "CLM-1003: refer - Referred.",
+        "Approvals: 1",
+        "Declines: 1",
+        "Referrals: 1",
+    ]

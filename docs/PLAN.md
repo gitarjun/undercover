@@ -156,16 +156,16 @@ Add the agent's step timeline, decision and payment panel, sign-off form and two
 
 Make the no-argument agent command process every waiting claim in queue order. Continue after an individual claim fails, print one result per claim and finish with decision totals. Recreate `docs/STATUS.md` with the completed product and operating instructions.
 
-- [ ] A stub-model test confirms the queue runner works each waiting claim once, skips non-waiting claims and continues after a failed claim.
-- [ ] `uv run -m agent CLM-1001` continues to work one named claim.
-- [ ] Live: on a freshly seeded database, `uv run -m agent` processes all 25 claims and prints 25 result lines followed by approval, decline and referral counts.
-- [ ] Live: `GET /api/claims` shows no claim left in `waiting` or `in_progress`.
-- [ ] Every decision includes a policy section and a reason of two or three sentences.
-- [ ] Every approval over the configured limit is `waiting_for_sign_off` with no payment.
-- [ ] Every other approval is paid exactly its approved payout; declines and referrals have zero payout and no payment.
-- [ ] Browser check confirms the queue counts match the completed run and an authorized handler can sign off one held claim.
-- [ ] `docs/STATUS.md` describes what is built and gives the commands to install, seed, run the app, work one claim and work the queue.
-- [ ] The final `npm run check` passes, including Python and TypeScript formatting, linting, type checks, unit tests, coverage and Playwright.
+- [x] A stub-model test confirms the queue runner works each waiting claim once, skips non-waiting claims and continues after a failed claim.
+- [x] `uv run -m agent CLM-1001` continues to work one named claim.
+- [x] Live: on a freshly seeded database, `uv run -m agent` processes all 25 claims and prints 25 result lines followed by approval, decline and referral counts.
+- [x] Live: `GET /api/claims` shows no claim left in `waiting` or `in_progress`.
+- [x] Every decision includes a policy section and a reason of two or three sentences.
+- [x] Every approval over the configured limit is `waiting_for_sign_off` with no payment.
+- [x] Every other approval is paid exactly its approved payout; declines and referrals have zero payout and no payment.
+- [x] Browser check confirms the queue counts match the completed run and an authorized handler can sign off one held claim.
+- [x] `docs/STATUS.md` describes what is built and gives the commands to install, seed, run the app, work one claim and work the queue.
+- [x] The final `npm run check` passes, including Python and TypeScript formatting, linting, type checks, unit tests, coverage and Playwright.
 
 ## Out of scope
 
