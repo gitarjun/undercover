@@ -175,6 +175,23 @@ test("an authorized handler signs off a held payment", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("the queue shows a decision beside its status", async ({ page }) => {
+  await postApi(page, "/api/claims/CLM-1001/start", {
+    thread_id: "e2e-queue-decision",
+  });
+  await postApi(page, "/api/claims/CLM-1001/decision", {
+    decision: "decline",
+    payout: 0,
+    section: "Section 3: Trip Delay",
+    reason: "The delay did not meet the policy's covered conditions.",
+  });
+
+  await page.goto("/");
+  const claimRow = page.getByRole("row", { name: /CLM-1001/ });
+  await expect(claimRow.getByText("Decided", { exact: true })).toBeVisible();
+  await expect(claimRow.getByText("Declined", { exact: true })).toBeVisible();
+});
+
 test("the dashboard pages have no console errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (message) => {

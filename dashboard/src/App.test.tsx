@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -154,14 +160,31 @@ afterEach(() => {
 
 describe("dashboard routes", () => {
   it("shows the claims queue", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse([summary])));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse([
+          summary,
+          {
+            ...summary,
+            claim_id: "CLM-1002",
+            status: "decided",
+            decision: "approve",
+            payout: 420,
+          },
+        ]),
+      ),
+    );
     renderPath("/");
     expect(
       await screen.findByRole("heading", { name: "Claims queue" }),
     ).toBeDefined();
     expect(screen.getByText("CLM-1001")).toBeDefined();
-    expect(screen.getByText("$420.00")).toBeDefined();
-    expect(screen.getByText("1 total")).toBeDefined();
+    expect(screen.getAllByText("$420.00")).toHaveLength(2);
+    expect(screen.getByText("2 total")).toBeDefined();
+    const decidedRow = screen.getByRole("row", { name: /CLM-1002/ });
+    expect(within(decidedRow).getByText("Decided")).toBeDefined();
+    expect(within(decidedRow).getByText("Approved")).toBeDefined();
   });
 
   it("shows a claim in full", async () => {

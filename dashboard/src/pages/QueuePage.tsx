@@ -74,7 +74,12 @@ export function QueuePage() {
                   <td className="mono">{money(claim.amount_claimed)}</td>
                   <td>{claim.submitted_on}</td>
                   <td>
-                    <StatusBadge status={claim.status} />
+                    <div className="queue-outcome">
+                      <StatusBadge status={claim.status} />
+                      {claim.decision && (
+                        <StatusBadge decision={claim.decision} />
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

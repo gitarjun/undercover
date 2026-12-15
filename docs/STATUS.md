@@ -19,7 +19,7 @@ The claims pilot in `docs/PLAN.md` is complete.
 - The backend enforces valid decisions and payouts, prevents duplicate or mismatched payments and blocks payouts over the configured limit until an authorized handler signs off.
 - `agent/`: LangChain agent with five backend-backed tools. It fetches its instructions and policy wording from the API, records each streamed tool call, tool result and message, and uses a stub model in tests.
 - The queue runner skips non-waiting claims, continues after an individual failure and shares a provider-safe rate-limited model across the run.
-- `dashboard/`: React Router pages for the claims queue, complete claim details and read-only agent instructions, with typed API access, two-second polling, US dollar formatting and responsive light and dark brand styling.
+- `dashboard/`: React Router pages for the claims queue, complete claim details and read-only agent instructions, with typed API access, two-second polling, US dollar formatting and responsive light and dark brand styling. The queue shows each recorded decision beside the claim's state.
 - Claim pages show live agent tool calls, collapsed tool results, model messages, decisions and payments. Authorized handlers can sign off held payouts and release payment.
 - API contract tests enforce operation IDs, one-line descriptions and required inputs.
 - `e2e/`: isolated backend and dashboard servers on ports 8001 and 5174.
